@@ -22,6 +22,7 @@ BUTTON_LIMIT = 3
 LIST_LIMIT = 10
 RETRIES = 2
 SEND_LIMIT = 500
+PDF_DOCTYPES = ("Quotation", "Sales Order", "Sales Invoice", "Delivery Note")
 
 
 class Result:
@@ -935,6 +936,36 @@ def send_to_records(run, node_id, config):
 	return Result(output={"matched": len(records), "sent": sent})
 
 
+def build_pdf_file(doctype, name, print_format):
+	pdf = frappe.get_print(doctype, name, print_format=print_format or None, as_pdf=True)
+	file = frappe.get_doc(
+		{
+			"doctype": "File",
+			"file_name": f"{name}.pdf",
+			"content": pdf,
+			"is_private": 1,
+			"attached_to_doctype": doctype,
+			"attached_to_name": name,
+		}
+	).insert(ignore_permissions=True)
+	return file.file_url
+
+
+def send_record_pdf(run, node_id, config):
+	doctype = config.get("doctype") or "Quotation"
+	if doctype not in PDF_DOCTYPES:
+		frappe.throw(_("{0} cannot be sent as a PDF.").format(_(doctype)))
+	name = as_text(resolve(config.get("document"), run.context)).strip()
+	if not name:
+		frappe.throw(_("Pick the document to send."))
+	if not run.effect(_("Would send {0} {1} as a PDF").format(_(doctype), name)):
+		return Result(output={"document": name})
+
+	attach = build_pdf_file(doctype, name, config.get("print_format"))
+	deliver(run, config, content_type="document", message=render(config.get("text"), run.context), attach=attach)
+	return Result(output={"document": name, "file": attach})
+
+
 def send_payment_link(run, node_id, config):
 	doctype = config.get("doctype") or "Sales Invoice"
 	name = as_text(resolve(config.get("document"), run.context)).strip()
@@ -1609,6 +1640,7 @@ STEPS = {
 	"update_record": update_record,
 	"send_to_records": send_to_records,
 	"send_payment_link": send_payment_link,
+	"send_record_pdf": send_record_pdf,
 	"create_from_order": create_from_order,
 	"create_sales_order": create_from_order,
 	"make_record": make_record,
