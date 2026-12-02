@@ -598,6 +598,37 @@ export const CATALOG = [
     ],
     summary: (config) => (config.document ? `${config.doctype || 'Sales Invoice'} · ${config.document}` : ''),
   },
+  {
+    type: 'send_record_pdf',
+    label: 'Send document as PDF',
+    description: 'Send a quotation, order or invoice as a PDF',
+    icon: 'lucide-file-text',
+    color: 'teal',
+    category: 'whatsapp',
+    hint: 'Renders the print format of an ERPNext document and sends it as a WhatsApp document. Use the document created by an earlier step.',
+    fields: [
+      {
+        key: 'doctype',
+        label: 'Document type',
+        type: 'select',
+        default: 'Quotation',
+        options: [
+          { label: 'Quotation', value: 'Quotation' },
+          { label: 'Sales Order', value: 'Sales Order' },
+          { label: 'Sales Invoice', value: 'Sales Invoice' },
+          { label: 'Delivery Note', value: 'Delivery Note' },
+        ],
+      },
+      { key: 'document', label: 'Document', type: 'message', compact: true, required: true, placeholder: '{{records.order.name}}' },
+      { key: 'print_format', label: 'Print format', type: 'message', compact: true, placeholder: 'Leave empty for the default' },
+      { key: 'text', label: 'Caption', type: 'message', placeholder: 'Hi {{first_name}}, here is your quotation.' },
+    ],
+    outputs: [
+      { id: 'done', label: 'Sent' },
+      { id: 'error', label: 'On error', muted: true },
+    ],
+    summary: (config) => (config.document ? `${config.doctype || 'Quotation'} · ${config.document}` : ''),
+  },
 
   {
     type: 'assign_agent',
