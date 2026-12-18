@@ -191,13 +191,7 @@ doc_events = {
 
 scheduler_events = {
 	"cron": {
-		"* * * * *": [
-			"onechat.automation.engine.tick",
-			"onechat.inbox.followups.run",
-			"onechat.workspace.shifts.run",
-			"onechat.campaigns.ab_test.run",
-			"onechat.inbox.service.run",
-		],
+		"* * * * *": ["onechat.scheduler.every_minute"],
 		"*/15 * * * *": [
 			"onechat.whatsapp.pay.retry_pending",
 		],
